@@ -136,6 +136,9 @@ async function listAll0(query, cap = Infinity){
   }
   return out;
 }
+// a name that says makeup, for products filed outside the makeup category (removers and baby powder are not makeup)
+const MK_RX = /(^|\s)(روج|أحمر شفاه|احمر شفاه|ملمع شفاه|ملمع شفايف|قلم شفاه|فاونديشن|فاونديشين|كريم أساس|كريم اساس|ماسكارا|مسكرة|آيلاينر|ايلاينر|محدد عيون|ظلال عيون|ظل عيون|بلاشر|بلشر|كونسيلر|كونسيلار|خافي عيوب|هايلايتر|برونزر|برايمر|بودرة وجه|بودرة مضغوطة|باليت)(\s|$)/;
+const mkName = p => { const n = String(p.name || ''); return MK_RX.test(n) && !/مزيل|غسول|منظف|اطفال|أطفال|بيبي/.test(n); };
 const catQuery = id => `source=categories&source_value[]=${id}&per_page=50`;
 
 // Pictures just published from the editor: the store's listings (cached on its side) can keep the old picture for a while,
@@ -417,6 +420,13 @@ async function main(){
   const nodes = new Map();
   const walk = n => { if (n.id_ !== undefined) nodes.set(String(n.id_), n); (n.sub_categories || []).forEach(walk); };
   tree.forEach(walk);
+  // Makeup (lipstick, gloss, powder, foundation and the rest) is no longer sold by the pharmacy: everything filed under the
+  // store's «المكياج» category (2113368549, every level under it) stays out of the 3D store, and so does any product whose
+  // name says it is makeup. Makeup removers live elsewhere («مزيلات المكياج») and stay.
+  { const MK_ROOT = '2113368549', all = []; const down = n => { if (n.id_ !== undefined) all.push(n.id_); (n.sub_categories || []).forEach(down); };
+    if (nodes.get(MK_ROOT)) down(nodes.get(MK_ROOT)); else all.push(MK_ROOT);
+    let n0 = rx.size; for (const c of all) (await listAll(catQuery(c))).forEach(p => rx.add(String(p.id)));
+    console.log('makeup left out:', rx.size - n0, 'products from', all.length, 'categories'); }
   const leavesOf = id => {
     const n = nodes.get(String(id)); if (!n) return [{ id, name: null }];
     const out = [], rec = m => { const subs = (m.sub_categories || []).filter(c => c.id_ !== undefined); if (!subs.length) out.push({ id: m.id_, name: m.name }); else subs.forEach(rec); };
@@ -430,7 +440,7 @@ async function main(){
     const list = [], order = [];
     const take = (p, sub) => {
       const id = String(p.id);
-      if (seen.has(id) || rx.has(id) || !inStock(p) || !(p.image && p.image.url)) return;
+      if (seen.has(id) || rx.has(id) || mkName(p) || !inStock(p) || !(p.image && p.image.url)) return;
       seen.add(id); list.push({ ...toItem(p), sub: sub || '' });
     };
     for (const c of sec.cats){
@@ -447,7 +457,7 @@ async function main(){
   const other = [];
   for (const p of await listAll('per_page=50')){
     const id = String(p.id);
-    if (seen.has(id) || rx.has(id) || !inStock(p) || !(p.image && p.image.url)) continue;
+    if (seen.has(id) || rx.has(id) || mkName(p) || !inStock(p) || !(p.image && p.image.url)) continue;
     seen.add(id); other.push(toItem(p));
   }
   main.other = other; console.log('other', other.length);
@@ -455,7 +465,7 @@ async function main(){
   // 4) promotion fixtures (subsets) + best sellers + quick-grab counter items
   const promo = {};
   for (const sec of PROMO){
-    promo[sec.key] = (await listAll(catQuery(sec.cats[0]), PROMO_MAX * 2)).filter(p => inStock(p) && p.image && p.image.url && !rx.has(String(p.id))).slice(0, PROMO_MAX).map(toItem);
+    promo[sec.key] = (await listAll(catQuery(sec.cats[0]), PROMO_MAX * 2)).filter(p => inStock(p) && p.image && p.image.url && !rx.has(String(p.id)) && !mkName(p)).slice(0, PROMO_MAX).map(toItem);
   }
   { const q = new URLSearchParams({ source: 'selected' }); BEST.forEach(id => q.append('source_value[]', id));
     promo.best = (await listAll(q.toString())).filter(p => inStock(p) && p.image && p.image.url).map(toItem); }
