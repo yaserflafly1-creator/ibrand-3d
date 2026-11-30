@@ -428,7 +428,10 @@ async function main(){
   { const MK_ROOT = '2113368549', all = []; const keep = n => /مزيل/.test(n.name || '');
     const down = n => { if (keep(n)) return; if (n.id_ !== undefined) all.push(n.id_); (n.sub_categories || []).forEach(down); };
     if (nodes.get(MK_ROOT)) down(nodes.get(MK_ROOT)); else all.push(MK_ROOT);
-    for (const n of nodes.values()) if (/مكياج|ميك ?اب/.test(n.name || '') && !keep(n) && !all.includes(n.id_)) down(n);
+    // a mixed department such as «المكياج والاكسسوارات» is not makeup as a whole (it also holds accessories, hair
+    // accessories, tweezers): it is not taken itself, only the makeup categories inside it, each by its own name
+    for (const n of nodes.values()) if (/مكياج|ميك ?اب/.test(n.name || '') && !/اكسسوار|إكسسوار/.test(n.name || '') && !keep(n) && !all.includes(n.id_)) down(n);
+    console.log('makeup categories:', all.map(i => (nodes.get(String(i)) || {}).name || i).join(' | '));
     let n0 = rx.size; for (const c of all) (await listAll(catQuery(c))).forEach(p => rx.add(String(p.id)));
     console.log('makeup left out:', rx.size - n0, 'products from', all.length, 'categories'); }
   const leavesOf = id => {
