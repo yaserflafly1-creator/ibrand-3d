@@ -423,8 +423,12 @@ async function main(){
   // Makeup (lipstick, gloss, powder, foundation and the rest) is no longer sold by the pharmacy: everything filed under the
   // store's «المكياج» category (2113368549, every level under it) stays out of the 3D store, and so does any product whose
   // name says it is makeup. Makeup removers live elsewhere («مزيلات المكياج») and stay.
-  { const MK_ROOT = '2113368549', all = []; const down = n => { if (n.id_ !== undefined) all.push(n.id_); (n.sub_categories || []).forEach(down); };
+  // (the «المكياج» category itself is hidden, so its products are found through every category whose name says makeup,
+  // such as «عروض المكياج», and everything under those; categories of makeup removers are kept)
+  { const MK_ROOT = '2113368549', all = []; const keep = n => /مزيل/.test(n.name || '');
+    const down = n => { if (keep(n)) return; if (n.id_ !== undefined) all.push(n.id_); (n.sub_categories || []).forEach(down); };
     if (nodes.get(MK_ROOT)) down(nodes.get(MK_ROOT)); else all.push(MK_ROOT);
+    for (const n of nodes.values()) if (/مكياج|ميك ?اب/.test(n.name || '') && !keep(n) && !all.includes(n.id_)) down(n);
     let n0 = rx.size; for (const c of all) (await listAll(catQuery(c))).forEach(p => rx.add(String(p.id)));
     console.log('makeup left out:', rx.size - n0, 'products from', all.length, 'categories'); }
   const leavesOf = id => {
