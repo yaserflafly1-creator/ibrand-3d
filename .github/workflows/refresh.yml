@@ -155,6 +155,30 @@ jobs:
           rm -f site/admin/*.js site/admin/*.json
           for f in site/admin/*.html; do n=$(basename "$f")
             printf '<!doctype html><meta charset="utf-8"><title>لوحة التحكم</title><script>location.replace("%s/admin/%s"+location.search+location.hash)</script><a href="%s/admin/%s">لوحة التحكم</a>' "$HOST" "$n" "$HOST" "$n" > "$f"; done
+      # The show copy (Cloudflare Pages project ibrand-3d-demo): the whole pharmacy to send to people, tied to no store,
+      # branch or stock: the drawing and settings of the moment are kept inside it, prize codes are taken out, checkout is off.
+      - name: Show copy on Cloudflare Pages
+        if: env.CF_ON == '1'
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          rm -rf demo && mkdir demo && cp -r site/. demo/ && rm -rf demo/admin
+          API=$(node -e "try{console.log(JSON.parse(require('fs').readFileSync('site/config.json','utf8')).api||'')}catch(e){console.log('')}")
+          if [ -n "$API" ]; then curl -fsS "$API/public/pg" -o demo/plan/pg.json || true; curl -fsS "$API/public/config" -o demo/cfg-live.json || true; fi
+          node -e '
+            const fs = require("fs"); let c = {};
+            try { c = JSON.parse(fs.readFileSync("demo/cfg-live.json", "utf8")); } catch (e) { try { c = JSON.parse(fs.readFileSync("demo/config.json", "utf8")); } catch (e2) {} }
+            delete c.api; c.demo = true;
+            ["treasure", "pieces", "riddle"].forEach(k => { if (c[k]) c[k].code = ""; });
+            if (c.steps && Array.isArray(c.steps.codes)) c.steps.codes = c.steps.codes.map(() => "");
+            fs.writeFileSync("demo/config.json", JSON.stringify(c)); try { fs.unlinkSync("demo/cfg-live.json"); } catch (e) {}'
+          echo "show copy files: $(find demo -type f | wc -l)"
+          W="npx --yes wrangler@3.114.0"
+          $W pages project create ibrand-3d-demo --production-branch=main >/dev/null 2>&1 || true
+          $W pages deploy demo --project-name=ibrand-3d-demo --branch=main --commit-dirty=true | tail -3
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
