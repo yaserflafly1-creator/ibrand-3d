@@ -3,7 +3,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import { chromium } from 'playwright';
+import { chromium, devices } from 'playwright';
 
 const dir = path.resolve(process.argv[2] || 'site');
 const TYPES = {'.html':'text/html; charset=utf-8', '.js':'text/javascript', '.json':'application/json', '.webp':'image/webp', '.png':'image/png', '.jpg':'image/jpeg', '.css':'text/css', '.wasm':'application/wasm', '.basis':'application/octet-stream', '.woff2':'font/woff2'};
@@ -28,6 +28,19 @@ for (const [name, q] of [['pharmacy', ''], ['trial', '?game=1']]){
     console.log('SHELVES', name, 'products on the shelves:', r.placed, '| products in the data:', r.products, '| planogram:', JSON.stringify(r.st && {fixtures:r.st.fixtures, listed:r.st.listed, extra:r.st.extra, unplaced:r.st.unplaced, screens:r.st.screens, endcaps:r.st.endcaps}));
   } catch(e){ bad++; console.log('SHELVES', name, 'could not be counted:', String(e).slice(0, 200)); }
   await p.close();
+}
+// what an iPhone is asked to hold in memory: Safari reloads a tab that takes too much (the texture list, heaviest first)
+for (const [name, q] of [['pharmacy', ''], ['trial', '?game=1']]){
+  const ctx = await b.newContext({...devices['iPhone 13']}); const p = await ctx.newPage();
+  try {
+    await ctx.addInitScript(() => { try { localStorage.setItem('ib3d-tour', '1'); } catch(e){} });
+    await p.goto(base + q, {waitUntil:'load'});
+    await p.waitForFunction(() => document.querySelector('#loading') && document.querySelector('#loading').classList.contains('done') && window.__ib3d, null, {timeout:240000});
+    await p.waitForTimeout(45000);
+    const m = await p.evaluate(() => window.__ib3d.mem ? window.__ib3d.mem() : null);
+    console.log('IPHONE', name, JSON.stringify(m));
+  } catch(e){ console.log('IPHONE', name, 'could not be measured:', String(e).slice(0, 200)); }
+  await ctx.close();
 }
 await b.close(); if (server) server.close();
 process.exit(bad ? 1 : 0);
