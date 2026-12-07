@@ -571,7 +571,7 @@ async function main(){
     };
     { let n = 0, m1 = 0, mf = 0; zones.forEach(zz => [0, 1].forEach(u => zz[u].forEach(o => { n++; m1 += o.w + .016; mf += (o.w + .008) * Math.min(4, Math.max(o.fc || 1, o.w < .075 ? 2 : 1)) + .012; })));
       console.log('plan shelf metres', n, 'products; one facing', Math.round(m1), 'm; file facings', Math.round(mf), 'm; matched in file', Object.values(zones).reduce((a, zz) => a + [0, 1].reduce((c, u) => c + zz[u].filter(o => o.s[0] < 900).length, 0), 0)); }
-    const planOut = { zones: {}, at: {} };
+    const planOut = { build: result.build, zones: {}, at: {} };   // the same number as products.json: the page checks they belong together
     for (let z = 0; z < zones.length; z++){
       const ordered = [...prep(zones[z][0], CAP[0]), ...prep(zones[z][1], CAP[1])];
       if (!ordered.length) continue;
