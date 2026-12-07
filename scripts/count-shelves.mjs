@@ -25,6 +25,14 @@ for (const [name, q] of [['pharmacy', ''], ['trial', '?game=1']]){
     await p.waitForFunction(() => document.querySelector('#loading') && document.querySelector('#loading').classList.contains('done') && window.__ib3d, null, {timeout:240000});
     await p.waitForTimeout(3000);
     const r = await p.evaluate(() => ({placed:window.__ib3d.placed, products:window.__ib3d.products, st:window.__pgStats || null}));
+    if (name === 'pharmacy'){   // which of the store's products found no room on a shelf (they are still found by the search)
+      const L = await p.evaluate(() => window.__ib3d.stock ? window.__ib3d.stock() : []), left = L.filter(x => !x[0]), cnt = (arr, i) => { const m = {}; arr.forEach(x => { m[x[i]] = (m[x[i]] || 0) + 1; }); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
+      console.log('STOCK in the departments:', L.length, '| on a shelf:', L.length - left.length, '| no room:', left.length);
+      console.log('STOCK no room by department:', JSON.stringify(cnt(left, 1)));
+      console.log('STOCK no room by brand (top 40):', JSON.stringify(cnt(left, 2).slice(0, 40)));
+      for (const x of L) if (/دوف|dove/i.test(x[2] + ' ' + x[3])) console.log('DOVE', x[0] ? 'shelf' : 'NOROOM', x[1], x[4], x[3]);
+      for (const x of left) console.log('NOROOM', x[1], '|', x[2], '|', x[4], '|', x[3]);
+    }
     console.log('SHELVES', name, 'products on the shelves:', r.placed, '| products in the data:', r.products, '| planogram:', JSON.stringify(r.st && {fixtures:r.st.fixtures, listed:r.st.listed, extra:r.st.extra, unplaced:r.st.unplaced, screens:r.st.screens, endcaps:r.st.endcaps}));
   } catch(e){ bad++; console.log('SHELVES', name, 'could not be counted:', String(e).slice(0, 200)); }
   await p.close();
