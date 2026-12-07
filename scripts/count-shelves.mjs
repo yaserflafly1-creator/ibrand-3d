@@ -33,7 +33,7 @@ for (const [name, q] of [['pharmacy', ''], ['trial', '?game=1']]){
       for (const x of L) if (/دوف|dove/i.test(x[2] + ' ' + x[3])) console.log('DOVE', x[0] ? 'shelf' : 'NOROOM', x[1], x[4], x[3]);
       for (const x of left) console.log('NOROOM', x[1], '|', x[2], '|', x[4], '|', x[3]);
     }
-    console.log('SHELVES', name, 'products on the shelves:', r.placed, '| products in the data:', r.products, '| planogram:', JSON.stringify(r.st && {fixtures:r.st.fixtures, listed:r.st.listed, extra:r.st.extra, unplaced:r.st.unplaced, screens:r.st.screens, endcaps:r.st.endcaps}));
+    console.log('SHELVES', name, 'products on the shelves:', r.placed, '| products in the data:', r.products, '| planogram:', JSON.stringify(r.st && {fixtures:r.st.fixtures, listed:r.st.listed, extra:r.st.extra, unplaced:r.st.unplaced, screens:r.st.screens, endcaps:r.st.endcaps, byZone:r.st.byZone}));
   } catch(e){ bad++; console.log('SHELVES', name, 'could not be counted:', String(e).slice(0, 200)); }
   await p.close();
 }
