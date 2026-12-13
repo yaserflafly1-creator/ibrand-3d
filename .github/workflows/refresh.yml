@@ -139,6 +139,9 @@ jobs:
           npm install --no-save playwright@1.48.2
           npx playwright install --with-deps chromium
           node scripts/count-shelves.mjs site
+          # the product data of this refresh, packed into the log (the same file the site serves): lets the shelf layout be
+          # worked on against the real catalogue outside this run
+          gzip -9c site/data/products.json | base64 -w 76 | sed 's/^/DGZ /'
       # The control panel is served from Cloudflare Pages (project ibrand-3d-admin), where Cloudflare Access lets in only
       # the people allowed; the GitHub Pages copy of /admin/ then only sends visitors there. Skipped until the
       # CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets are set, so nothing changes before then.
