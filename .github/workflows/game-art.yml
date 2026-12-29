@@ -1,0 +1,25 @@
+# Brings a picture sheet exported from Canva to the private workspace: the file is left on a throwaway branch "art-in",
+# picked up there, cut into light pictures for the games, and the branch is deleted.
+name: game art from Canva
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: 'Canva export link'
+        required: true
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          URL: ${{ inputs.url }}
+        run: |
+          case "$URL" in https://*.canva.com/*|https://*.canva-export.com/*) ;; *) echo "not a Canva link"; exit 1;; esac
+          git config user.name "Yaser"; git config user.email "yaserflafly1-creator@users.noreply.github.com"
+          git checkout --orphan art-in; git rm -rfq --cached .
+          curl -fsSL "$URL" -o sheet.png; ls -l sheet.png
+          git add -f sheet.png; git commit -qm "art"; git push -f origin art-in
