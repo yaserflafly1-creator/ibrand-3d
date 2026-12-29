@@ -1,5 +1,5 @@
 # Brings a picture sheet exported from Canva to the private workspace: the file is left on a throwaway branch "art-in",
-# picked up there, cut into light pictures for the games, and the branch is deleted.
+# picked up there, cut into light pictures for the games (the next run overwrites that branch).
 name: game art from Canva
 on:
   workflow_dispatch:
